@@ -103,6 +103,22 @@ define('PASSWORD_MIN_LENGTH', 8);
 define('SESSION_LIFETIME', 1800); // 30 minutes
 define('REMEMBER_ME_LIFETIME', 604800); // 7 days
 
+// Email Configuration (Gmail SMTP)
+// To use Gmail, you need to:
+// 1. Enable 2-Step Verification in your Google Account
+// 2. Generate an App Password at https://myaccount.google.com/apppasswords
+// 3. Use the App Password (16 characters) as EMAIL_PASSWORD
+define('EMAIL_ENABLED', false); // Set to true to enable email notifications
+define('EMAIL_HOST', 'smtp.gmail.com');
+define('EMAIL_PORT', 587);
+define('EMAIL_USERNAME', ''); // Your Gmail address
+define('EMAIL_PASSWORD', ''); // Your Gmail App Password (16 characters, no spaces)
+define('EMAIL_ENCRYPTION', 'tls'); // tls or ssl
+define('EMAIL_FROM', ''); // Sender email (usually same as EMAIL_USERNAME)
+define('EMAIL_FROM_NAME', APP_NAME); // Sender name
+define('EMAIL_REPLY_TO', ''); // Optional: Reply-to email
+define('EMAIL_DEBUG', false); // Set to true for debugging SMTP issues
+
 // Messages
 define('MSG_SUCCESS', 'success');
 define('MSG_ERROR', 'error');

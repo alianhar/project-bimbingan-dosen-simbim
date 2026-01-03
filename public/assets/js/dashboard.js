@@ -88,8 +88,21 @@ function checkSession() {
     .then(response => response.json())
     .then(data => {
         if (!data.valid) {
-            alert('Sesi Anda telah berakhir. Silakan login kembali.');
-            window.location.href = BASE_URL + 'auth/login';
+            if (typeof Swal2 !== 'undefined') {
+                Swal2.sessionExpired();
+            } else if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Sesi Berakhir',
+                    text: 'Sesi Anda telah berakhir. Silakan login kembali.',
+                    confirmButtonColor: '#0d6efd'
+                }).then(() => {
+                    window.location.href = BASE_URL + 'auth/login';
+                });
+            } else {
+                alert('Sesi Anda telah berakhir. Silakan login kembali.');
+                window.location.href = BASE_URL + 'auth/login';
+            }
         }
     })
     .catch(error => {

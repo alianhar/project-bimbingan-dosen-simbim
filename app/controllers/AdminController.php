@@ -45,14 +45,45 @@ class AdminController extends Controller {
         $appointmentModel = $this->model('Appointment');
         $recentAppointments = $appointmentModel->getRecentAppointments(5);
         
+        // Get appointment statistics
+        $appointmentStats = $this->getAppointmentStats();
+        
+        // Get recent activity logs
+        require_once HELPER_PATH . '/Activity.php';
+        $recentActivities = Activity::getRecent(null, 10);
+        
+        // Get monthly statistics for chart
+        $monthlyStats = $this->getMonthlyStats();
+        
         $data = [
             'title' => 'Dashboard Admin - ' . APP_NAME,
             'user' => Session::get('user'),
             'stats' => $stats,
-            'recentAppointments' => $recentAppointments
+            'appointmentStats' => $appointmentStats,
+            'recentAppointments' => $recentAppointments,
+            'recentActivities' => $recentActivities,
+            'monthlyStats' => $monthlyStats
         ];
         
         $this->view('admin/dashboard', $data);
+    }
+    
+    /**
+     * Get monthly statistics for chart
+     */
+    private function getMonthlyStats() {
+        $appointmentModel = $this->model('Appointment');
+        
+        $sql = "SELECT 
+                    DATE_FORMAT(appointment_date, '%Y-%m') as month,
+                    COUNT(*) as total,
+                    SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed
+                FROM appointments
+                WHERE appointment_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH)
+                GROUP BY DATE_FORMAT(appointment_date, '%Y-%m')
+                ORDER BY month ASC";
+        
+        return $appointmentModel->query($sql)->fetchAll();
     }
     
     // ==========================================
@@ -475,6 +506,606 @@ class AdminController extends Controller {
         }
         
         $this->redirect('admin/mahasiswa?show=all');
+    }
+    
+    // ==========================================
+    // ACTIVITY LOG
+    // ==========================================
+    
+    /**
+     * Activity Log page
+     */
+    public function activityLog() {
+        $page = (int)($this->get('page') ?? 1);
+        $limit = 50;
+        $offset = ($page - 1) * $limit;
+        
+        // Filters
+        $filterAction = $this->get('action');
+        $filterUser = $this->get('user_id');
+        $filterDateFrom = $this->get('date_from');
+        $filterDateTo = $this->get('date_to');
+        
+        // Build query
+        $sql = "SELECT 
+                    al.*,
+                    u.username,
+                    u.full_name,
+                    u.role
+                FROM activity_logs al
+                INNER JOIN users u ON al.user_id = u.id
+                WHERE 1=1";
+        
+        $params = [];
+        
+        if ($filterAction) {
+            $sql .= " AND al.action = :action";
+            $params[':action'] = $filterAction;
+        }
+        
+        if ($filterUser) {
+            $sql .= " AND al.user_id = :user_id";
+            $params[':user_id'] = $filterUser;
+        }
+        
+        if ($filterDateFrom) {
+            $sql .= " AND DATE(al.created_at) >= :date_from";
+            $params[':date_from'] = $filterDateFrom;
+        }
+        
+        if ($filterDateTo) {
+            $sql .= " AND DATE(al.created_at) <= :date_to";
+            $params[':date_to'] = $filterDateTo;
+        }
+        
+        // Count total for pagination
+        $countSql = "SELECT COUNT(*) as total FROM activity_logs al 
+                     INNER JOIN users u ON al.user_id = u.id WHERE 1=1";
+        
+        if ($filterAction) {
+            $countSql .= " AND al.action = :action";
+        }
+        if ($filterUser) {
+            $countSql .= " AND al.user_id = :user_id";
+        }
+        if ($filterDateFrom) {
+            $countSql .= " AND DATE(al.created_at) >= :date_from";
+        }
+        if ($filterDateTo) {
+            $countSql .= " AND DATE(al.created_at) <= :date_to";
+        }
+        
+        $countResult = $this->userModel->query($countSql, $params)->fetch();
+        $totalRecords = $countResult['total'] ?? 0;
+        $totalPages = $totalRecords > 0 ? ceil($totalRecords / $limit) : 1;
+        
+        // Get data with pagination
+        $sql .= " ORDER BY al.created_at DESC LIMIT {$limit} OFFSET {$offset}";
+        $logs = $this->userModel->query($sql, $params)->fetchAll();
+        
+        // Get action types for filter
+        $actionTypes = $this->userModel->query("SELECT DISTINCT action FROM activity_logs ORDER BY action")->fetchAll();
+        
+        // Get users for filter
+        $users = $this->userModel->getAll([], 'full_name ASC');
+        
+        $data = [
+            'title' => 'Activity Log - ' . APP_NAME,
+            'user' => Session::get('user'),
+            'logs' => $logs,
+            'actionTypes' => $actionTypes,
+            'users' => $users,
+            'pagination' => [
+                'current_page' => $page,
+                'total_pages' => $totalPages,
+                'total_records' => $totalRecords,
+                'limit' => $limit
+            ],
+            'filters' => [
+                'action' => $filterAction,
+                'user_id' => $filterUser,
+                'date_from' => $filterDateFrom,
+                'date_to' => $filterDateTo
+            ]
+        ];
+        
+        $this->view('admin/activity-log', $data);
+    }
+    
+    // ==========================================
+    // MONITORING BIMBINGAN
+    // ==========================================
+    
+    /**
+     * Monitoring Bimbingan page
+     */
+    public function appointments() {
+        $page = (int)($this->get('page') ?? 1);
+        $limit = 20;
+        $offset = ($page - 1) * $limit;
+        
+        // Filters
+        $filterStatus = $this->get('status');
+        $filterDosen = $this->get('dosen_id');
+        $filterMahasiswa = $this->get('mahasiswa_id');
+        $filterProdi = $this->get('prodi');
+        $filterDateFrom = $this->get('date_from');
+        $filterDateTo = $this->get('date_to');
+        
+        $appointmentModel = $this->model('Appointment');
+        
+        // Build query
+        $sql = "SELECT 
+                    a.*,
+                    u_mhs.full_name as mahasiswa_name,
+                    m.nim,
+                    m.prodi as mahasiswa_prodi,
+                    u_dsn.full_name as dosen_name,
+                    d.nidn,
+                    d.prodi as dosen_prodi
+                FROM appointments a
+                INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
+                INNER JOIN users u_mhs ON m.user_id = u_mhs.id
+                INNER JOIN dosen d ON a.dosen_id = d.id
+                INNER JOIN users u_dsn ON d.user_id = u_dsn.id
+                WHERE 1=1";
+        
+        $params = [];
+        
+        if ($filterStatus) {
+            $sql .= " AND a.status = :status";
+            $params[':status'] = $filterStatus;
+        }
+        
+        if ($filterDosen) {
+            $sql .= " AND a.dosen_id = :dosen_id";
+            $params[':dosen_id'] = $filterDosen;
+        }
+        
+        if ($filterMahasiswa) {
+            $sql .= " AND a.mahasiswa_id = :mahasiswa_id";
+            $params[':mahasiswa_id'] = $filterMahasiswa;
+        }
+        
+        if ($filterProdi) {
+            $sql .= " AND m.prodi = :prodi";
+            $params[':prodi'] = $filterProdi;
+        }
+        
+        if ($filterDateFrom) {
+            $sql .= " AND a.appointment_date >= :date_from";
+            $params[':date_from'] = $filterDateFrom;
+        }
+        
+        if ($filterDateTo) {
+            $sql .= " AND a.appointment_date <= :date_to";
+            $params[':date_to'] = $filterDateTo;
+        }
+        
+        // Count total for pagination
+        $countSql = "SELECT COUNT(*) as total FROM appointments a
+                     INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
+                     WHERE 1=1";
+        if ($filterStatus) $countSql .= " AND a.status = :status";
+        if ($filterDosen) $countSql .= " AND a.dosen_id = :dosen_id";
+        if ($filterMahasiswa) $countSql .= " AND a.mahasiswa_id = :mahasiswa_id";
+        if ($filterProdi) $countSql .= " AND m.prodi = :prodi";
+        if ($filterDateFrom) $countSql .= " AND a.appointment_date >= :date_from";
+        if ($filterDateTo) $countSql .= " AND a.appointment_date <= :date_to";
+        
+        $countResult = $appointmentModel->query($countSql, $params)->fetch();
+        $totalRecords = $countResult['total'];
+        $totalPages = ceil($totalRecords / $limit);
+        
+        // Get data with pagination
+        $sql .= " ORDER BY a.appointment_date DESC, a.start_time DESC LIMIT {$limit} OFFSET {$offset}";
+        $appointments = $appointmentModel->query($sql, $params)->fetchAll();
+        
+        // Get statistics
+        $stats = $this->getAppointmentStats();
+        
+        // Get filter options
+        $dosenList = $this->getDosenModel()->getAllWithUser();
+        $mahasiswaList = $this->getMahasiswaModel()->getAllWithDetails();
+        
+        $data = [
+            'title' => 'Monitoring Bimbingan - ' . APP_NAME,
+            'user' => Session::get('user'),
+            'appointments' => $appointments,
+            'stats' => $stats,
+            'dosenList' => $dosenList,
+            'mahasiswaList' => $mahasiswaList,
+            'prodiList' => $this->getProdiOptions(),
+            'pagination' => [
+                'current_page' => $page,
+                'total_pages' => $totalPages,
+                'total_records' => $totalRecords,
+                'limit' => $limit
+            ],
+            'filters' => [
+                'status' => $filterStatus,
+                'dosen_id' => $filterDosen,
+                'mahasiswa_id' => $filterMahasiswa,
+                'prodi' => $filterProdi,
+                'date_from' => $filterDateFrom,
+                'date_to' => $filterDateTo
+            ]
+        ];
+        
+        $this->view('admin/appointments-list', $data);
+    }
+    
+    /**
+     * Get appointment statistics
+     */
+    private function getAppointmentStats() {
+        $appointmentModel = $this->model('Appointment');
+        
+        // Total appointments
+        $sql = "SELECT COUNT(*) as total FROM appointments";
+        $total = $appointmentModel->query($sql)->fetch()['total'];
+        
+        // By status
+        $sql = "SELECT status, COUNT(*) as count FROM appointments GROUP BY status";
+        $byStatus = $appointmentModel->query($sql)->fetchAll();
+        $statusCounts = [];
+        foreach ($byStatus as $row) {
+            $statusCounts[$row['status']] = $row['count'];
+        }
+        
+        // This month
+        $sql = "SELECT COUNT(*) as total FROM appointments 
+                WHERE MONTH(appointment_date) = MONTH(CURRENT_DATE()) 
+                AND YEAR(appointment_date) = YEAR(CURRENT_DATE())";
+        $thisMonth = $appointmentModel->query($sql)->fetch()['total'];
+        
+        // Logbook approved
+        $sql = "SELECT COUNT(*) as total FROM appointments WHERE logbook_approved = 1";
+        $logbookApproved = $appointmentModel->query($sql)->fetch()['total'];
+        
+        // Pending logbook (completed but no logbook)
+        $sql = "SELECT COUNT(*) as total FROM appointments 
+                WHERE status = 'completed' AND (logbook_notes IS NULL OR logbook_notes = '')";
+        $pendingLogbook = $appointmentModel->query($sql)->fetch()['total'];
+        
+        return [
+            'total' => $total,
+            'pending' => $statusCounts['pending'] ?? 0,
+            'confirmed' => $statusCounts['confirmed'] ?? 0,
+            'completed' => $statusCounts['completed'] ?? 0,
+            'cancelled' => $statusCounts['cancelled'] ?? 0,
+            'this_month' => $thisMonth,
+            'logbook_approved' => $logbookApproved,
+            'pending_logbook' => $pendingLogbook
+        ];
+    }
+    
+    // ==========================================
+    // LAPORAN / REPORTS
+    // ==========================================
+    
+    /**
+     * Reports page
+     */
+    public function reports() {
+        $data = [
+            'title' => 'Laporan - ' . APP_NAME,
+            'user' => Session::get('user'),
+            'dosenList' => $this->getDosenModel()->getAllWithUser(),
+            'prodiList' => $this->getProdiOptions()
+        ];
+        
+        $this->view('admin/reports', $data);
+    }
+    
+    /**
+     * Generate report
+     */
+    public function generateReport() {
+        $reportType = $this->get('type') ?? 'summary';
+        $dateFrom = $this->get('date_from') ?? date('Y-m-01');
+        $dateTo = $this->get('date_to') ?? date('Y-m-d');
+        $dosenId = $this->get('dosen_id');
+        $prodi = $this->get('prodi');
+        $format = $this->get('format') ?? 'view';
+        
+        $appointmentModel = $this->model('Appointment');
+        
+        $reportData = [];
+        
+        switch ($reportType) {
+            case 'summary':
+                $reportData = $this->generateSummaryReport($dateFrom, $dateTo, $prodi);
+                break;
+            case 'dosen':
+                $reportData = $this->generateDosenReport($dateFrom, $dateTo, $dosenId);
+                break;
+            case 'mahasiswa':
+                $reportData = $this->generateMahasiswaReport($dateFrom, $dateTo, $prodi);
+                break;
+            case 'logbook':
+                $reportData = $this->generateLogbookReport($dateFrom, $dateTo, $prodi);
+                break;
+        }
+        
+        $data = [
+            'title' => 'Hasil Laporan - ' . APP_NAME,
+            'user' => Session::get('user'),
+            'reportType' => $reportType,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'reportData' => $reportData,
+            'dosenList' => $this->getDosenModel()->getAllWithUser(),
+            'prodiList' => $this->getProdiOptions()
+        ];
+        
+        if ($format === 'print') {
+            $this->view('admin/report-print', $data);
+        } else {
+            $this->view('admin/report-result', $data);
+        }
+    }
+    
+    /**
+     * Generate summary report
+     */
+    private function generateSummaryReport($dateFrom, $dateTo, $prodi = null) {
+        $appointmentModel = $this->model('Appointment');
+        
+        $sql = "SELECT 
+                    COUNT(*) as total_bimbingan,
+                    SUM(CASE WHEN a.status = 'pending' THEN 1 ELSE 0 END) as pending,
+                    SUM(CASE WHEN a.status = 'confirmed' THEN 1 ELSE 0 END) as confirmed,
+                    SUM(CASE WHEN a.status = 'completed' THEN 1 ELSE 0 END) as completed,
+                    SUM(CASE WHEN a.status = 'cancelled' THEN 1 ELSE 0 END) as cancelled,
+                    SUM(CASE WHEN a.logbook_approved = 1 THEN 1 ELSE 0 END) as logbook_approved
+                FROM appointments a
+                INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
+                WHERE a.appointment_date BETWEEN :date_from AND :date_to";
+        
+        $params = [':date_from' => $dateFrom, ':date_to' => $dateTo];
+        
+        if ($prodi) {
+            $sql .= " AND m.prodi = :prodi";
+            $params[':prodi'] = $prodi;
+        }
+        
+        $summary = $appointmentModel->query($sql, $params)->fetch();
+        
+        // By prodi
+        $sql = "SELECT 
+                    m.prodi,
+                    COUNT(*) as total
+                FROM appointments a
+                INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
+                WHERE a.appointment_date BETWEEN :date_from AND :date_to";
+        if ($prodi) {
+            $sql .= " AND m.prodi = :prodi";
+        }
+        $sql .= " GROUP BY m.prodi ORDER BY total DESC";
+        
+        $byProdi = $appointmentModel->query($sql, $params)->fetchAll();
+        
+        // Top dosen
+        $sql = "SELECT 
+                    u.full_name as dosen_name,
+                    d.nidn,
+                    COUNT(*) as total_bimbingan
+                FROM appointments a
+                INNER JOIN dosen d ON a.dosen_id = d.id
+                INNER JOIN users u ON d.user_id = u.id
+                INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
+                WHERE a.appointment_date BETWEEN :date_from AND :date_to";
+        if ($prodi) {
+            $sql .= " AND m.prodi = :prodi";
+        }
+        $sql .= " GROUP BY a.dosen_id ORDER BY total_bimbingan DESC LIMIT 10";
+        
+        $topDosen = $appointmentModel->query($sql, $params)->fetchAll();
+        
+        return [
+            'summary' => $summary,
+            'by_prodi' => $byProdi,
+            'top_dosen' => $topDosen
+        ];
+    }
+    
+    /**
+     * Generate dosen report
+     */
+    private function generateDosenReport($dateFrom, $dateTo, $dosenId = null) {
+        $appointmentModel = $this->model('Appointment');
+        
+        $sql = "SELECT 
+                    u.full_name as dosen_name,
+                    d.nidn,
+                    d.prodi,
+                    COUNT(*) as total_bimbingan,
+                    SUM(CASE WHEN a.status = 'completed' THEN 1 ELSE 0 END) as completed,
+                    SUM(CASE WHEN a.logbook_approved = 1 THEN 1 ELSE 0 END) as logbook_approved,
+                    COUNT(DISTINCT a.mahasiswa_id) as unique_mahasiswa
+                FROM appointments a
+                INNER JOIN dosen d ON a.dosen_id = d.id
+                INNER JOIN users u ON d.user_id = u.id
+                WHERE a.appointment_date BETWEEN :date_from AND :date_to";
+        
+        $params = [':date_from' => $dateFrom, ':date_to' => $dateTo];
+        
+        if ($dosenId) {
+            $sql .= " AND a.dosen_id = :dosen_id";
+            $params[':dosen_id'] = $dosenId;
+        }
+        
+        $sql .= " GROUP BY a.dosen_id ORDER BY total_bimbingan DESC";
+        
+        return $appointmentModel->query($sql, $params)->fetchAll();
+    }
+    
+    /**
+     * Generate mahasiswa report
+     */
+    private function generateMahasiswaReport($dateFrom, $dateTo, $prodi = null) {
+        $appointmentModel = $this->model('Appointment');
+        
+        $sql = "SELECT 
+                    u.full_name as mahasiswa_name,
+                    m.nim,
+                    m.prodi,
+                    m.angkatan,
+                    COUNT(*) as total_bimbingan,
+                    SUM(CASE WHEN a.status = 'completed' THEN 1 ELSE 0 END) as completed,
+                    SUM(CASE WHEN a.logbook_approved = 1 THEN 1 ELSE 0 END) as logbook_approved
+                FROM appointments a
+                INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
+                INNER JOIN users u ON m.user_id = u.id
+                WHERE a.appointment_date BETWEEN :date_from AND :date_to";
+        
+        $params = [':date_from' => $dateFrom, ':date_to' => $dateTo];
+        
+        if ($prodi) {
+            $sql .= " AND m.prodi = :prodi";
+            $params[':prodi'] = $prodi;
+        }
+        
+        $sql .= " GROUP BY a.mahasiswa_id ORDER BY total_bimbingan DESC";
+        
+        return $appointmentModel->query($sql, $params)->fetchAll();
+    }
+    
+    /**
+     * Generate logbook report
+     */
+    private function generateLogbookReport($dateFrom, $dateTo, $prodi = null) {
+        $appointmentModel = $this->model('Appointment');
+        
+        $sql = "SELECT 
+                    u_mhs.full_name as mahasiswa_name,
+                    m.nim,
+                    m.prodi,
+                    u_dsn.full_name as dosen_name,
+                    a.appointment_date,
+                    a.topic,
+                    a.logbook_notes,
+                    a.logbook_feedback,
+                    a.logbook_approved
+                FROM appointments a
+                INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
+                INNER JOIN users u_mhs ON m.user_id = u_mhs.id
+                INNER JOIN dosen d ON a.dosen_id = d.id
+                INNER JOIN users u_dsn ON d.user_id = u_dsn.id
+                WHERE a.status = 'completed'
+                  AND a.appointment_date BETWEEN :date_from AND :date_to";
+        
+        $params = [':date_from' => $dateFrom, ':date_to' => $dateTo];
+        
+        if ($prodi) {
+            $sql .= " AND m.prodi = :prodi";
+            $params[':prodi'] = $prodi;
+        }
+        
+        $sql .= " ORDER BY a.appointment_date DESC";
+        
+        return $appointmentModel->query($sql, $params)->fetchAll();
+    }
+    
+    // ==========================================
+    // SETTINGS / PENGATURAN
+    // ==========================================
+    
+    /**
+     * Settings page
+     */
+    public function settings() {
+        // Get current settings from config or database
+        $settings = [
+            'app_name' => APP_NAME,
+            'app_version' => APP_VERSION,
+            'max_file_size' => MAX_FILE_SIZE / 1024 / 1024, // Convert to MB
+            'allowed_extensions' => implode(', ', ALLOWED_EXTENSIONS),
+            'default_slot_duration' => DEFAULT_SLOT_DURATION,
+            'default_max_quota' => DEFAULT_MAX_QUOTA,
+            'items_per_page' => ITEMS_PER_PAGE
+        ];
+        
+        // Get system stats
+        $systemStats = [
+            'php_version' => phpversion(),
+            'server_software' => $_SERVER['SERVER_SOFTWARE'] ?? 'Unknown',
+            'upload_max_filesize' => ini_get('upload_max_filesize'),
+            'post_max_size' => ini_get('post_max_size'),
+            'memory_limit' => ini_get('memory_limit'),
+            'max_execution_time' => ini_get('max_execution_time'),
+            'disk_free_space' => $this->formatBytes(disk_free_space(ROOT_PATH)),
+            'uploads_folder_size' => $this->formatBytes($this->getFolderSize(UPLOAD_PATH))
+        ];
+        
+        // Get prodi list
+        $sql = "SELECT DISTINCT prodi, COUNT(*) as count FROM mahasiswa GROUP BY prodi ORDER BY prodi";
+        $prodiStats = $this->userModel->query($sql)->fetchAll();
+        
+        $data = [
+            'title' => 'Pengaturan - ' . APP_NAME,
+            'user' => Session::get('user'),
+            'settings' => $settings,
+            'systemStats' => $systemStats,
+            'prodiStats' => $prodiStats
+        ];
+        
+        $this->view('admin/settings', $data);
+    }
+    
+    /**
+     * Clean activity logs
+     */
+    public function cleanLogs() {
+        if (!$this->isPost()) {
+            $this->redirect('admin/settings');
+            return;
+        }
+        
+        $days = (int)($this->post('days') ?? 90);
+        
+        require_once HELPER_PATH . '/Activity.php';
+        $result = Activity::cleanOldLogs($days);
+        
+        if ($result) {
+            Activity::log('clean_logs', "Admin membersihkan log lebih dari {$days} hari");
+            $this->setFlash(MSG_SUCCESS, "Log aktivitas berhasil dibersihkan (lebih dari {$days} hari)");
+        } else {
+            $this->setFlash(MSG_ERROR, 'Gagal membersihkan log');
+        }
+        
+        $this->redirect('admin/settings');
+    }
+    
+    /**
+     * Get folder size
+     */
+    private function getFolderSize($folder) {
+        $size = 0;
+        if (is_dir($folder)) {
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder)) as $file) {
+                if ($file->isFile()) {
+                    $size += $file->getSize();
+                }
+            }
+        }
+        return $size;
+    }
+    
+    /**
+     * Format bytes to human readable
+     */
+    private function formatBytes($bytes, $precision = 2) {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        
+        $bytes = max($bytes, 0);
+        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = min($pow, count($units) - 1);
+        
+        $bytes /= pow(1024, $pow);
+        
+        return round($bytes, $precision) . ' ' . $units[$pow];
     }
     
     // ==========================================

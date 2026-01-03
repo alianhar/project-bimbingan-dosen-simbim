@@ -1,6 +1,6 @@
 -- ============================================
 -- SIMBIM - Sistem Informasi Bimbingan
--- Database Schema v1.0
+-- Database Schema v1.0 (Simplified)
 -- ============================================
 
 -- Create Database
@@ -90,9 +90,9 @@ CREATE TABLE availability_schedules (
     INDEX idx_dosen_day (dosen_id, day_of_week),
     INDEX idx_active (is_active),
     
-    CONSTRAINT chk_day_of_week CHECK (day_of_week BETWEEN 0 AND 6),
-    CONSTRAINT chk_time_range CHECK (end_time > start_time),
-    CONSTRAINT chk_slot_duration CHECK (slot_duration IN (15, 30, 45, 60, 90, 120))
+    CONSTRAINT chk_availability_day CHECK (day_of_week BETWEEN 0 AND 6),
+    CONSTRAINT chk_availability_time CHECK (end_time > start_time),
+    CONSTRAINT chk_availability_duration CHECK (slot_duration IN (15, 30, 45, 60, 90, 120))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
@@ -143,8 +143,11 @@ CREATE TABLE appointments (
     INDEX idx_status (status),
     INDEX idx_datetime (appointment_date, start_time),
     INDEX idx_logbook_approved (logbook_approved),
+    INDEX idx_appointments_status_date (status, appointment_date),
+    INDEX idx_appointments_mahasiswa_status (mahasiswa_id, status),
+    INDEX idx_appointments_dosen_date (dosen_id, appointment_date, start_time),
     
-    CONSTRAINT chk_time_range CHECK (end_time > start_time)
+    CONSTRAINT chk_appointment_time CHECK (end_time > start_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
@@ -169,7 +172,7 @@ CREATE TABLE notifications (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
--- 8. ACTIVITY LOGS (Audit trail - Optional)
+-- 8. ACTIVITY LOGS (Audit trail)
 -- ============================================
 CREATE TABLE activity_logs (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -193,22 +196,22 @@ CREATE TABLE activity_logs (
 
 -- 1. Insert Users
 -- Password untuk semua user: "password123" (hashed dengan bcrypt)
--- Hash: $2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi
+-- Hash generated using: password_hash('password123', PASSWORD_BCRYPT)
 
 INSERT INTO users (username, email, password, role, full_name, is_active) VALUES
 -- Admin
-('admin', 'admin@simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin', 'Administrator', 1),
+('admin', 'admin@simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'admin', 'Administrator', 1),
 
 -- Dosen
-('dosen1', 'dosen1@simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'dosen', 'Dr. Budi Santoso, M.Kom', 1),
-('dosen2', 'dosen2@simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'dosen', 'Dr. Siti Aminah, M.T', 1),
-('dosen3', 'dosen3@simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'dosen', 'Ir. Ahmad Dahlan, M.Sc', 1),
+('dosen1', 'dosen1@simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'dosen', 'Dr. Budi Santoso, M.Kom', 1),
+('dosen2', 'dosen2@simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'dosen', 'Dr. Siti Aminah, M.T', 1),
+('dosen3', 'dosen3@simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'dosen', 'Ir. Ahmad Dahlan, M.Sc', 1),
 
 -- Mahasiswa
-('mahasiswa1', 'mahasiswa1@student.simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'mahasiswa', 'Andi Pratama', 1),
-('mahasiswa2', 'mahasiswa2@student.simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'mahasiswa', 'Dewi Lestari', 1),
-('mahasiswa3', 'mahasiswa3@student.simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'mahasiswa', 'Rudi Hermawan', 1),
-('mahasiswa4', 'mahasiswa4@student.simbim.ac.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'mahasiswa', 'Sari Indah', 1);
+('mahasiswa1', 'mahasiswa1@student.simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'mahasiswa', 'Andi Pratama', 1),
+('mahasiswa2', 'mahasiswa2@student.simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'mahasiswa', 'Dewi Lestari', 1),
+('mahasiswa3', 'mahasiswa3@student.simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'mahasiswa', 'Rudi Hermawan', 1),
+('mahasiswa4', 'mahasiswa4@student.simbim.ac.id', '$2y$10$aJW4ibRSAV.eEKTpWb7X1OgxQCrMWGh9U1ygBXF5GV6Aq4rWakuwS', 'mahasiswa', 'Sari Indah', 1);
 
 -- 2. Insert Dosen
 INSERT INTO dosen (user_id, nidn, prodi, phone, auto_approve) VALUES
@@ -278,209 +281,6 @@ INSERT INTO activity_logs (user_id, action, description, ip_address) VALUES
 (5, 'create_appointment', 'Mahasiswa membuat booking bimbingan dengan dosen 1', '127.0.0.1'),
 (2, 'approve_appointment', 'Dosen mengkonfirmasi appointment ID: 2', '127.0.0.1'),
 (1, 'create_user', 'Admin menambahkan mahasiswa baru: Sari Indah', '127.0.0.1');
-
--- ============================================
--- USEFUL VIEWS (Optional - untuk kemudahan query)
--- ============================================
-
--- View untuk melihat appointments dengan detail lengkap
-CREATE OR REPLACE VIEW v_appointments_detail AS
-SELECT 
-    a.id,
-    a.appointment_date,
-    a.start_time,
-    a.end_time,
-    a.topic,
-    a.status,
-    a.logbook_approved,
-    
-    m.nim,
-    um.full_name AS mahasiswa_name,
-    um.email AS mahasiswa_email,
-    
-    d.nidn,
-    ud.full_name AS dosen_name,
-    ud.email AS dosen_email,
-    
-    a.created_at
-FROM appointments a
-INNER JOIN mahasiswa m ON a.mahasiswa_id = m.id
-INNER JOIN users um ON m.user_id = um.id
-INNER JOIN dosen d ON a.dosen_id = d.id
-INNER JOIN users ud ON d.user_id = ud.id;
-
--- View untuk statistik per dosen
-CREATE OR REPLACE VIEW v_dosen_statistics AS
-SELECT 
-    d.id AS dosen_id,
-    u.full_name AS dosen_name,
-    d.nidn,
-    COUNT(DISTINCT m.id) AS total_mahasiswa_bimbingan,
-    COUNT(DISTINCT CASE WHEN a.status = 'completed' THEN a.id END) AS total_completed,
-    COUNT(DISTINCT CASE WHEN a.status = 'pending' THEN a.id END) AS total_pending,
-    COUNT(DISTINCT CASE WHEN a.status = 'confirmed' THEN a.id END) AS total_confirmed
-FROM dosen d
-INNER JOIN users u ON d.user_id = u.id
-LEFT JOIN mahasiswa m ON d.id IN (m.dosen_pembimbing_1, m.dosen_pembimbing_2)
-LEFT JOIN appointments a ON d.id = a.dosen_id
-GROUP BY d.id, u.full_name, d.nidn;
-
--- ============================================
--- INDEXES OPTIMIZATION (Additional)
--- ============================================
-
--- Composite index untuk query yang sering dipakai
-CREATE INDEX idx_appointments_status_date ON appointments(status, appointment_date);
-CREATE INDEX idx_appointments_mahasiswa_status ON appointments(mahasiswa_id, status);
-CREATE INDEX idx_appointments_dosen_date ON appointments(dosen_id, appointment_date, start_time);
-
--- ============================================
--- STORED PROCEDURES (Helper functions)
--- ============================================
-
--- Procedure untuk check conflict booking
-DELIMITER //
-CREATE PROCEDURE sp_check_booking_conflict(
-    IN p_mahasiswa_id INT,
-    IN p_appointment_date DATE,
-    IN p_start_time TIME,
-    IN p_end_time TIME,
-    OUT p_has_conflict BOOLEAN
-)
-BEGIN
-    DECLARE conflict_count INT;
-    
-    SELECT COUNT(*) INTO conflict_count
-    FROM appointments
-    WHERE mahasiswa_id = p_mahasiswa_id
-      AND appointment_date = p_appointment_date
-      AND status IN ('pending', 'confirmed')
-      AND (
-          (start_time < p_end_time AND end_time > p_start_time)
-      );
-    
-    SET p_has_conflict = (conflict_count > 0);
-END //
-DELIMITER ;
-
--- Procedure untuk check slot availability
-DELIMITER //
-CREATE PROCEDURE sp_check_slot_availability(
-    IN p_dosen_id INT,
-    IN p_appointment_date DATE,
-    IN p_start_time TIME,
-    IN p_end_time TIME,
-    OUT p_current_booking INT,
-    OUT p_max_quota INT,
-    OUT p_is_available BOOLEAN
-)
-BEGIN
-    -- Get max quota from availability schedule
-    SELECT COALESCE(MAX(max_quota), 0) INTO p_max_quota
-    FROM availability_schedules
-    WHERE dosen_id = p_dosen_id
-      AND day_of_week = DAYOFWEEK(p_appointment_date) - 1
-      AND is_active = 1;
-    
-    -- Count current bookings at this slot
-    SELECT COUNT(*) INTO p_current_booking
-    FROM appointments
-    WHERE dosen_id = p_dosen_id
-      AND appointment_date = p_appointment_date
-      AND start_time = p_start_time
-      AND status IN ('pending', 'confirmed');
-    
-    -- Check if available
-    SET p_is_available = (p_current_booking < p_max_quota AND p_max_quota > 0);
-END //
-DELIMITER ;
-
--- ============================================
--- TRIGGERS (Auto-actions)
--- ============================================
-
--- Trigger untuk auto-create notification saat appointment dibuat
-DELIMITER //
-CREATE TRIGGER trg_after_appointment_insert
-AFTER INSERT ON appointments
-FOR EACH ROW
-BEGIN
-    DECLARE v_mahasiswa_user_id INT;
-    DECLARE v_dosen_user_id INT;
-    DECLARE v_mahasiswa_name VARCHAR(100);
-    
-    -- Get user IDs
-    SELECT user_id INTO v_mahasiswa_user_id FROM mahasiswa WHERE id = NEW.mahasiswa_id;
-    SELECT user_id INTO v_dosen_user_id FROM dosen WHERE id = NEW.dosen_id;
-    SELECT full_name INTO v_mahasiswa_name FROM users WHERE id = v_mahasiswa_user_id;
-    
-    -- Notification untuk mahasiswa
-    INSERT INTO notifications (user_id, title, message, type, reference_id)
-    VALUES (
-        v_mahasiswa_user_id,
-        'Booking Berhasil',
-        CONCAT('Booking bimbingan pada ', DATE_FORMAT(NEW.appointment_date, '%d %M %Y'), ' telah dibuat'),
-        'booking',
-        NEW.id
-    );
-    
-    -- Notification untuk dosen
-    INSERT INTO notifications (user_id, title, message, type, reference_id)
-    VALUES (
-        v_dosen_user_id,
-        'Booking Baru',
-        CONCAT(v_mahasiswa_name, ' telah membuat booking bimbingan pada ', DATE_FORMAT(NEW.appointment_date, '%d %M %Y')),
-        'booking',
-        NEW.id
-    );
-END //
-DELIMITER ;
-
--- Trigger untuk notification saat logbook approved
-DELIMITER //
-CREATE TRIGGER trg_after_logbook_approved
-AFTER UPDATE ON appointments
-FOR EACH ROW
-BEGIN
-    DECLARE v_mahasiswa_user_id INT;
-    
-    IF OLD.logbook_approved = 0 AND NEW.logbook_approved = 1 THEN
-        SELECT user_id INTO v_mahasiswa_user_id FROM mahasiswa WHERE id = NEW.mahasiswa_id;
-        
-        INSERT INTO notifications (user_id, title, message, type, reference_id)
-        VALUES (
-            v_mahasiswa_user_id,
-            'Logbook Disetujui',
-            CONCAT('Logbook bimbingan tanggal ', DATE_FORMAT(NEW.appointment_date, '%d %M %Y'), ' telah disetujui'),
-            'logbook',
-            NEW.id
-        );
-    END IF;
-END //
-DELIMITER ;
-
--- ============================================
--- GRANTS (Database User Privileges)
--- ============================================
-
--- Create dedicated user for application (OPTIONAL - untuk production)
--- CREATE USER 'simbim_app'@'localhost' IDENTIFIED BY 'your_secure_password';
--- GRANT SELECT, INSERT, UPDATE, DELETE ON simbim.* TO 'simbim_app'@'localhost';
--- FLUSH PRIVILEGES;
-
--- ============================================
--- VERIFICATION QUERIES
--- ============================================
-
--- Check all tables
--- SELECT TABLE_NAME, TABLE_ROWS 
--- FROM information_schema.TABLES 
--- WHERE TABLE_SCHEMA = 'simbim';
-
--- Check relationships
--- SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE
--- FROM information_schema.TABLE_CONSTRAINTS
--- WHERE TABLE_SCHEMA = 'simbim' AND CONSTRAINT_TYPE = 'FOREIGN KEY';
 
 -- ============================================
 -- END OF SCHEMA

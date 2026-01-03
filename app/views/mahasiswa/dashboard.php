@@ -15,21 +15,7 @@
     </div>
     
     <!-- Flash Messages -->
-    <?php
-    $flash = Session::getFlash();
-    if ($flash):
-        $alertClass = 'alert-' . ($flash['type'] === MSG_SUCCESS ? 'success' : 
-                                 ($flash['type'] === MSG_ERROR ? 'danger' : 
-                                 ($flash['type'] === MSG_WARNING ? 'warning' : 'info')));
-    ?>
-        <div class="alert <?= $alertClass ?> alert-dismissible fade show alert-custom" role="alert">
-            <i class="fa fa-<?= $flash['type'] === MSG_SUCCESS ? 'check-circle' : 
-                              ($flash['type'] === MSG_ERROR ? 'exclamation-circle' : 
-                              ($flash['type'] === MSG_WARNING ? 'exclamation-triangle' : 'info-circle')) ?>"></i>
-            <?= e($flash['message']) ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    <?php endif; ?>
+    <?php require_once APP_PATH . '/views/layouts/flash-messages.php'; ?>
     
     <!-- Statistics Cards -->
     <div class="row mb-4">

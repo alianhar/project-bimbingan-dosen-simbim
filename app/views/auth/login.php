@@ -22,18 +22,35 @@
             
             <div class="login-body">
                 <?php
-                // Display flash message
-                $flash = Session::getFlash();
-                if ($flash):
-                    $alertClass = 'alert-' . ($flash['type'] === MSG_SUCCESS ? 'success' : 
-                                             ($flash['type'] === MSG_ERROR ? 'danger' : 
-                                             ($flash['type'] === MSG_WARNING ? 'warning' : 'info')));
-                ?>
-                    <div class="alert <?= $alertClass ?> alert-dismissible fade show" role="alert">
-                        <i class="fa fa-<?= $flash['type'] === MSG_SUCCESS ? 'check-circle' : 
-                                          ($flash['type'] === MSG_ERROR ? 'exclamation-circle' : 
-                                          ($flash['type'] === MSG_WARNING ? 'exclamation-triangle' : 'info-circle')) ?>"></i>
-                        <?= e($flash['message']) ?>
+                // Display flash messages
+                if (Session::hasFlash('success')): ?>
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="fa fa-check-circle"></i>
+                        <?= e(Session::getFlash('success')) ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (Session::hasFlash('error')): ?>
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fa fa-exclamation-circle"></i>
+                        <?= e(Session::getFlash('error')) ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (Session::hasFlash('warning')): ?>
+                    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                        <i class="fa fa-exclamation-triangle"></i>
+                        <?= e(Session::getFlash('warning')) ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (Session::hasFlash('info')): ?>
+                    <div class="alert alert-info alert-dismissible fade show" role="alert">
+                        <i class="fa fa-info-circle"></i>
+                        <?= e(Session::getFlash('info')) ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>

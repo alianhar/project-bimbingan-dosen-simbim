@@ -82,24 +82,50 @@ class Session {
      */
     public static function setFlash($type, $message) {
         self::start();
-        $_SESSION['flash'] = [
-            'type' => $type,
-            'message' => $message
-        ];
+        $_SESSION['flash'][$type] = $message;
     }
     
     /**
-     * Get and remove flash message
-     * @return array|null
+     * Get flash message by type
+     * @param string $type Message type (optional)
+     * @return mixed
      */
-    public static function getFlash() {
+    public static function getFlash($type = null) {
         self::start();
-        if (isset($_SESSION['flash'])) {
-            $flash = $_SESSION['flash'];
-            unset($_SESSION['flash']);
-            return $flash;
+        
+        if ($type === null) {
+            // Return all flash messages and clear
+            if (isset($_SESSION['flash'])) {
+                $flash = $_SESSION['flash'];
+                unset($_SESSION['flash']);
+                return $flash;
+            }
+            return null;
         }
+        
+        // Return specific type and clear it
+        if (isset($_SESSION['flash'][$type])) {
+            $message = $_SESSION['flash'][$type];
+            unset($_SESSION['flash'][$type]);
+            return $message;
+        }
+        
         return null;
+    }
+    
+    /**
+     * Check if flash message exists
+     * @param string $type Message type
+     * @return bool
+     */
+    public static function hasFlash($type = null) {
+        self::start();
+        
+        if ($type === null) {
+            return isset($_SESSION['flash']) && !empty($_SESSION['flash']);
+        }
+        
+        return isset($_SESSION['flash'][$type]);
     }
     
     /**

@@ -40,7 +40,7 @@ $userProdi = $user['prodi'] ?? '-';
             </li>
             <li>
                 <a href="<?= base_url('admin/appointments') ?>">
-                    <i class="fa fa-calendar"></i>
+                    <i class="fa fa-calendar-check-o"></i>
                     <span>Monitoring Bimbingan</span>
                 </a>
             </li>
@@ -48,6 +48,12 @@ $userProdi = $user['prodi'] ?? '-';
                 <a href="<?= base_url('admin/reports') ?>">
                     <i class="fa fa-file-text"></i>
                     <span>Laporan</span>
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('admin/activityLog') ?>">
+                    <i class="fa fa-history"></i>
+                    <span>Activity Log</span>
                 </a>
             </li>
             <li>
@@ -66,33 +72,27 @@ $userProdi = $user['prodi'] ?? '-';
                 </a>
             </li>
             <li>
-                <a href="<?= base_url('dosen/availability') ?>">
+                <a href="<?= base_url('dosen/jadwal') ?>">
                     <i class="fa fa-clock-o"></i>
                     <span>Jadwal Ketersediaan</span>
                 </a>
             </li>
             <li>
+                <a href="<?= base_url('dosen/blocked') ?>">
+                    <i class="fa fa-ban"></i>
+                    <span>Tanggal Libur</span>
+                </a>
+            </li>
+            <li>
                 <a href="<?= base_url('dosen/appointments') ?>">
                     <i class="fa fa-calendar"></i>
-                    <span>Jadwal Bimbingan</span>
+                    <span>Daftar Bimbingan</span>
                 </a>
             </li>
             <li>
-                <a href="<?= base_url('dosen/mahasiswa') ?>">
-                    <i class="fa fa-users"></i>
-                    <span>Mahasiswa Bimbingan</span>
-                </a>
-            </li>
-            <li>
-                <a href="<?= base_url('dosen/logbook') ?>">
-                    <i class="fa fa-book"></i>
-                    <span>Logbook Bimbingan</span>
-                </a>
-            </li>
-            <li>
-                <a href="<?= base_url('dosen/calendar') ?>">
-                    <i class="fa fa-calendar-check-o"></i>
-                    <span>Kalender</span>
+                <a href="<?= base_url('dosen/appointments?status=pending') ?>">
+                    <i class="fa fa-hourglass-half"></i>
+                    <span>Pending Approval</span>
                 </a>
             </li>
             
@@ -112,26 +112,20 @@ $userProdi = $user['prodi'] ?? '-';
             </li>
             <li>
                 <a href="<?= base_url('mahasiswa/appointments') ?>">
-                    <i class="fa fa-calendar"></i>
-                    <span>Jadwal Bimbingan</span>
+                    <i class="fa fa-list"></i>
+                    <span>Riwayat Bimbingan</span>
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('mahasiswa/appointments?status=pending') ?>">
+                    <i class="fa fa-hourglass-half"></i>
+                    <span>Pending Approval</span>
                 </a>
             </li>
             <li>
                 <a href="<?= base_url('mahasiswa/logbook') ?>">
                     <i class="fa fa-book"></i>
-                    <span>Logbook Saya</span>
-                </a>
-            </li>
-            <li>
-                <a href="<?= base_url('mahasiswa/dosen') ?>">
-                    <i class="fa fa-user-md"></i>
-                    <span>Dosen Pembimbing</span>
-                </a>
-            </li>
-            <li>
-                <a href="<?= base_url('mahasiswa/calendar') ?>">
-                    <i class="fa fa-calendar-check-o"></i>
-                    <span>Kalender</span>
+                    <span>Logbook Bimbingan</span>
                 </a>
             </li>
         <?php endif; ?>

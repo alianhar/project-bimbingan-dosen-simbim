@@ -1,0 +1,106 @@
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# Uploaded Files
+# Ignore all files in uploads
+public/uploads/**/*
+
+# But keep important files and folder structure
+!public/uploads/.htaccess
+!public/uploads/index.php
+!public/uploads/logbooks/
+!public/uploads/logbooks/.htaccess
+!public/uploads/logbooks/index.php
+
+# Vendor and Dependencies
+vendor/
+node_modules/
+bower_components/
+
+# Composer
+composer.lock
+
+# Environment and Configuration Files
+.env
+.env.local
+.env.*.local
+config/database.php
+config/config.php
+
+# Backup of config files (keep templates)
+!config/database.php.example
+!config/config.php.example
+
+# Logs and Cache
+*.log
+logs/
+cache/
+tmp/
+temp/
+
+# Session Files
+sessions/
+storage/sessions/
+
+# Database Files
+*.sql.gz
+*.sql.zip
+database/backups/
+
+# Compiled Files
+*.com
+*.class
+*.dll
+*.exe
+*.o
+*.so
+
+# Packages
+*.7z
+*.dmg
+*.gz
+*.iso
+*.jar
+*.rar
+*.tar
+*.zip
+
+# PHPUnit and Testing
+.phpunit.result.cache
+phpunit.xml
+coverage/
+.phpunit.cache/
+
+# PHP CS Fixer
+.php_cs
+.php_cs.cache
+.php-cs-fixer.cache
+
+# Deployment
+deploy.sh
+deploy.php
+.deployment
+
+# Other
+error_log
+.htaccess.backup
+sitemap.xml
+sitemap.xml.gz

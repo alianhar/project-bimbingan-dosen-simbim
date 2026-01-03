@@ -11,13 +11,32 @@ document.addEventListener('DOMContentLoaded', function() {
             
             if (!identifier || !password) {
                 e.preventDefault();
-                alert('Semua field harus diisi!');
+                // Check if SweetAlert2 is available
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Validasi Gagal',
+                        text: 'Semua field harus diisi!',
+                        confirmButtonColor: '#0d6efd'
+                    });
+                } else {
+                    alert('Semua field harus diisi!');
+                }
                 return false;
             }
             
             if (password.length < 6) {
                 e.preventDefault();
-                alert('Password minimal 6 karakter!');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Validasi Gagal',
+                        text: 'Password minimal 6 karakter!',
+                        confirmButtonColor: '#0d6efd'
+                    });
+                } else {
+                    alert('Password minimal 6 karakter!');
+                }
                 return false;
             }
         });

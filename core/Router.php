@@ -19,6 +19,10 @@ class Router {
             
             if (file_exists($controllerFile)) {
                 $this->controller = $controllerName;
+                // Set default method to 'index' for non-Auth controllers
+                if ($controllerName !== 'AuthController') {
+                    $this->method = 'index';
+                }
                 unset($url[0]);
             }
         }

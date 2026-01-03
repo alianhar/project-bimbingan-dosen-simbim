@@ -61,6 +61,15 @@ class Model {
     }
     
     /**
+     * Alias for getById - Find record by ID
+     * @param int $id
+     * @return array|false
+     */
+    public function find($id) {
+        return $this->getById($id);
+    }
+    
+    /**
      * Get single record by conditions
      * @param array $conditions
      * @return array|false
