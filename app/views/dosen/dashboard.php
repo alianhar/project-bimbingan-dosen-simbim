@@ -85,7 +85,7 @@
         <div class="col-lg-6 mb-4">
             <div class="card table-card">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="fa fa-calendar-check-o"></i> Jadwal Hari Ini</h5>
+                    <h5 class="mb-0"><i class="fa fa-calendar-o"></i> Jadwal Hari Ini</h5>
                 </div>
                 <div class="card-body">
                     <?php if (!empty($todayAppointments)): ?>
@@ -125,9 +125,9 @@
         <div class="col-lg-6 mb-4">
             <div class="card table-card">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0"><i class="fa fa-calendar"></i> Jadwal Mendatang</h5>
+                    <h5 class="mb-0"><i class="fa fa-calendar-o"></i> Jadwal Mendatang</h5>
                     <a href="<?= base_url('dosen/calendar') ?>" class="btn btn-sm btn-light">
-                        <i class="fa fa-calendar-check-o"></i> Kalender
+                        <i class="fa fa-calendar-o"></i> Kalender
                     </a>
                 </div>
                 <div class="card-body">

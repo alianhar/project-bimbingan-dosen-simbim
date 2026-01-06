@@ -40,7 +40,7 @@ $userProdi = $user['prodi'] ?? '-';
             </li>
             <li>
                 <a href="<?= base_url('admin/appointments') ?>">
-                    <i class="fa fa-calendar-check-o"></i>
+                    <i class="fa fa-calendar-o"></i>
                     <span>Monitoring Bimbingan</span>
                 </a>
             </li>

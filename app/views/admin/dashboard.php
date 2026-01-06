@@ -69,7 +69,7 @@
             <div class="card stat-card">
                 <div class="card-body">
                     <div class="stat-icon info">
-                        <i class="fa fa-calendar-check-o"></i>
+                        <i class="fa fa-calendar-o"></i>
                     </div>
                     <h3><?= $appointmentStats['total'] ?? 0 ?></h3>
                     <p>Total Bimbingan</p>

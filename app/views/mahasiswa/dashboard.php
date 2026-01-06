@@ -194,7 +194,7 @@
                         </div>
                         <div class="col-md-4 mb-2">
                             <a href="<?= base_url('mahasiswa/calendar') ?>" class="btn btn-outline-primary w-100">
-                                <i class="fa fa-calendar-check-o"></i> Lihat Kalender
+                                <i class="fa fa-calendar-o"></i> Lihat Kalender
                             </a>
                         </div>
                         <div class="col-md-4 mb-2">

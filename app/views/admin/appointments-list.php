@@ -6,7 +6,7 @@
 <main class="main-content">
     <!-- Page Header -->
     <div class="page-header">
-        <h1><i class="fa fa-calendar-check-o"></i> Monitoring Bimbingan</h1>
+        <h1><i class="fa fa-calendar-o"></i> Monitoring Bimbingan</h1>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="<?= base_url('admin/dashboard') ?>">Dashboard</a></li>
